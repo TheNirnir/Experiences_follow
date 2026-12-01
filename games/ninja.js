@@ -1,5 +1,5 @@
-/* נינג'ת הבלוטים: משחק קטן בדף "בלוטים".
-   חושף window.AcornGame = { mount(container), unmount() }. הכול מצויר על canvas, בלי קבצים חיצוניים. */
+/* נינג'ת הבלוטים: חותכים בלוטים באוויר.
+   חושף window.AcornNinja = { mount(container, onExit), unmount() }. */
 (function () {
   'use strict';
 
@@ -11,154 +11,16 @@
     set(k, v) { try { localStorage.setItem('exp:acorn:' + k, v); } catch (e) {} }
   };
 
-  const KINDS = {
-    acorn: { nut: ['#f4bb72', '#b8692c', '#6a3412'], cap: ['#a07b53', '#5b3f24'], chips: ['#c97a35', '#7a4a22', '#f3dfb4'], flesh: '#f6e3b4' },
-    gold:  { nut: ['#fff7c2', '#f2bf1d', '#946800'], cap: ['#f7d65a', '#9c7100'], chips: ['#ffe066', '#fff3b0', '#f2bf1d'], flesh: '#fff8d6' },
-    frost: { nut: ['#f4fdff', '#8fdcf5', '#2a77a0'], cap: ['#dcf5fc', '#5aa3c4'], chips: ['#ffffff', '#bdeeff', '#7fd0ee'], flesh: '#f2fbff' }
-  };
-
   const RANKS = [
     [0, 'סנאי מתלמד'], [15, 'לוקט בלוטים'], [40, 'לוחם היער'],
     [80, 'שוגון האלונים'], [140, 'אגדת האלון'], [220, 'רוח היער']
   ];
   const rankOf = s => RANKS.filter(r => s >= r[0]).pop()[1];
 
-  // ---------- sprites (מצוירים פעם אחת) ----------
-  const SR = 80, SS = 2;
-  function nutPath(c, r) {
-    c.beginPath();
-    c.moveTo(-0.74 * r, -0.12 * r);
-    c.bezierCurveTo(-0.8 * r, 0.58 * r, -0.32 * r, 1.0 * r, 0, 1.12 * r);
-    c.bezierCurveTo(0.32 * r, 1.0 * r, 0.8 * r, 0.58 * r, 0.74 * r, -0.12 * r);
-    c.closePath();
-  }
-  function capPath(c, r) {
-    c.beginPath();
-    c.moveTo(-0.88 * r, 0.04 * r);
-    c.bezierCurveTo(-0.94 * r, -0.56 * r, -0.46 * r, -0.84 * r, 0, -0.86 * r);
-    c.bezierCurveTo(0.46 * r, -0.84 * r, 0.94 * r, -0.56 * r, 0.88 * r, 0.04 * r);
-    c.quadraticCurveTo(0, 0.2 * r, -0.88 * r, 0.04 * r);
-    c.closePath();
-  }
-  function star(c, x, y, s) {
-    c.beginPath();
-    c.moveTo(x, y - s);
-    c.quadraticCurveTo(x, y, x + s, y);
-    c.quadraticCurveTo(x, y, x, y + s);
-    c.quadraticCurveTo(x, y, x - s, y);
-    c.quadraticCurveTo(x, y, x, y - s);
-    c.fill();
-  }
-  function drawAcorn(c, r, k) {
-    const p = KINDS[k];
-    c.lineCap = 'round';
-    c.strokeStyle = p.cap[1]; c.lineWidth = 0.14 * r;
-    c.beginPath(); c.moveTo(0, -0.78 * r); c.quadraticCurveTo(0.02 * r, -1.04 * r, 0.22 * r, -1.08 * r); c.stroke();
-
-    nutPath(c, r);
-    let g = c.createRadialGradient(-0.28 * r, 0.2 * r, 0.05 * r, 0, 0.35 * r, 1.05 * r);
-    g.addColorStop(0, p.nut[0]); g.addColorStop(0.55, p.nut[1]); g.addColorStop(1, p.nut[2]);
-    c.fillStyle = g; c.fill();
-    c.lineWidth = 0.04 * r; c.strokeStyle = 'rgba(0,0,0,.25)'; c.stroke();
-
-    c.save(); nutPath(c, r); c.clip();
-    c.strokeStyle = 'rgba(0,0,0,.10)'; c.lineWidth = 0.035 * r;
-    for (const dx of [-0.42, -0.14, 0.14, 0.42]) {
-      c.beginPath(); c.moveTo(dx * r, 0); c.quadraticCurveTo(dx * 0.9 * r, 0.7 * r, 0, 1.12 * r); c.stroke();
-    }
-    if (k === 'frost') {
-      c.fillStyle = 'rgba(255,255,255,.75)';
-      for (let i = 0; i < 18; i++) { c.beginPath(); c.arc(rand(-0.7, 0.7) * r, rand(0, 1) * r, rand(0.02, 0.05) * r, 0, TAU); c.fill(); }
-    }
-    c.fillStyle = 'rgba(255,255,255,.4)';
-    c.beginPath(); c.ellipse(-0.38 * r, 0.32 * r, 0.1 * r, 0.3 * r, 0.25, 0, TAU); c.fill();
-    c.restore();
-
-    c.fillStyle = p.cap[1]; c.beginPath(); c.arc(0, 1.09 * r, 0.07 * r, 0, TAU); c.fill();
-
-    capPath(c, r);
-    g = c.createLinearGradient(0, -0.86 * r, 0, 0.15 * r);
-    g.addColorStop(0, p.cap[0]); g.addColorStop(1, p.cap[1]);
-    c.fillStyle = g; c.fill();
-    c.save(); capPath(c, r); c.clip();
-    let row = 0;
-    c.lineWidth = 0.035 * r;
-    for (let y = -0.8; y < 0.2; y += 0.14, row++) {
-      for (let x = -1 + (row % 2) * 0.09; x < 1; x += 0.18) {
-        c.beginPath(); c.arc(x * r, y * r, 0.1 * r, 0.15 * Math.PI, 0.85 * Math.PI);
-        c.strokeStyle = 'rgba(0,0,0,.3)'; c.stroke();
-        c.beginPath(); c.arc(x * r, (y - 0.03) * r, 0.08 * r, 1.2 * Math.PI, 1.8 * Math.PI);
-        c.strokeStyle = 'rgba(255,255,255,.18)'; c.stroke();
-      }
-    }
-    c.restore();
-    capPath(c, r); c.lineWidth = 0.04 * r; c.strokeStyle = k === 'frost' ? 'rgba(255,255,255,.8)' : 'rgba(0,0,0,.3)'; c.stroke();
-
-    if (k === 'gold') {
-      c.fillStyle = '#fff';
-      star(c, -0.42 * r, 0.42 * r, 0.2 * r);
-      star(c, 0.45 * r, -0.45 * r, 0.12 * r);
-    }
-  }
-  function nestPath(c, r) {
-    c.beginPath();
-    c.moveTo(0, -1.0 * r);
-    c.bezierCurveTo(0.55 * r, -0.95 * r, 0.95 * r, -0.2 * r, 0.85 * r, 0.35 * r);
-    c.bezierCurveTo(0.75 * r, 0.95 * r, 0.3 * r, 1.1 * r, 0, 1.1 * r);
-    c.bezierCurveTo(-0.3 * r, 1.1 * r, -0.75 * r, 0.95 * r, -0.85 * r, 0.35 * r);
-    c.bezierCurveTo(-0.95 * r, -0.2 * r, -0.55 * r, -0.95 * r, 0, -1.0 * r);
-    c.closePath();
-  }
-  function drawNest(c, r) {
-    c.lineCap = 'round';
-    c.strokeStyle = '#3b2615'; c.lineWidth = 0.14 * r;
-    c.beginPath(); c.moveTo(-0.88 * r, -0.98 * r); c.quadraticCurveTo(0, -1.1 * r, 0.88 * r, -1.02 * r); c.stroke();
-    nestPath(c, r);
-    const g = c.createRadialGradient(-0.3 * r, -0.2 * r, 0.1 * r, 0, 0.1 * r, 1.1 * r);
-    g.addColorStop(0, '#e6d9be'); g.addColorStop(0.6, '#a08e72'); g.addColorStop(1, '#5a4e3d');
-    c.fillStyle = g; c.fill();
-    c.save(); nestPath(c, r); c.clip();
-    c.lineWidth = 0.05 * r;
-    for (let y = -0.8; y < 1.1; y += 0.17) {
-      c.strokeStyle = 'rgba(60,45,30,.4)';
-      c.beginPath(); c.ellipse(0, y * r, r, 0.12 * r, 0, 0, Math.PI); c.stroke();
-      c.strokeStyle = 'rgba(255,250,235,.25)';
-      c.beginPath(); c.ellipse(0, (y + 0.05) * r, r, 0.12 * r, 0, 0, Math.PI); c.stroke();
-    }
-    c.restore();
-    nestPath(c, r); c.lineWidth = 0.04 * r; c.strokeStyle = 'rgba(0,0,0,.35)'; c.stroke();
-    c.fillStyle = '#1c140c';
-    c.beginPath(); c.ellipse(0, 0.8 * r, 0.2 * r, 0.13 * r, 0, 0, TAU); c.fill();
-  }
-  function makeSprite(fn, k) {
-    const s = document.createElement('canvas');
-    s.width = 2 * SR * SS; s.height = 2.3 * SR * SS;
-    const c = s.getContext('2d');
-    c.scale(SS, SS); c.translate(SR, 1.15 * SR);
-    fn(c, SR, k);
-    return s;
-  }
+  // ---------- sprites (מ-art.js) ----------
+  const { KINDS, SR, nutPath, star } = window.AcornArt;
   let SPR = null;
-  function sprites() {
-    if (!SPR) {
-      SPR = {
-        acorn: makeSprite(drawAcorn, 'acorn'),
-        gold: makeSprite(drawAcorn, 'gold'),
-        frost: makeSprite(drawAcorn, 'frost'),
-        nest: makeSprite(drawNest)
-      };
-      SPR.url = {};
-      for (const k of ['acorn', 'gold', 'frost', 'nest']) SPR.url[k] = SPR[k].toDataURL();
-      // זוהר רך (גחליליות, הילות)
-      const gl = document.createElement('canvas'); gl.width = gl.height = 64;
-      const gc = gl.getContext('2d');
-      const gg = gc.createRadialGradient(32, 32, 0, 32, 32, 32);
-      gg.addColorStop(0, 'rgba(255,255,255,1)'); gg.addColorStop(0.25, 'rgba(255,255,255,.5)'); gg.addColorStop(1, 'rgba(255,255,255,0)');
-      gc.fillStyle = gg; gc.fillRect(0, 0, 64, 64);
-      SPR.glow = gl;
-    }
-    return SPR;
-  }
+  const sprites = () => (SPR = window.AcornArt.sprites());
 
   // ---------- audio (מסונתז, בלי קבצים) ----------
   let actx = null, noiseBuf = null, muted = store.get('muted') === '1', lastSwoosh = 0;
@@ -354,6 +216,7 @@
           <div class="ag-btns">
             <button class="ag-btn primary" data-ag="classic">קלאסי <small data-best="classic"></small></button>
             <button class="ag-btn" data-ag="rush">ריצת 60 שניות <small data-best="rush"></small></button>
+            <button class="ag-btn center" data-ag="exit">חזרה לכל המשחקים</button>
           </div>
           <button class="ag-mute" data-ag="mute"></button>
         </div>
@@ -558,6 +421,7 @@
     if (a === 'classic' || a === 'rush') start(a);
     else if (a === 'again') start(mode);
     else if (a === 'menu') toMenu();
+    else if (a === 'exit') { if (onExit) onExit(); }
     else if (a === 'pause') pause();
     else if (a === 'resume') resume();
     else if (a === 'mute') {
@@ -1011,8 +875,11 @@
   }
 
   // ---------- public ----------
-  window.AcornGame = {
-    mount(container) {
+  let onExit = null;
+  window.AcornNinja = {
+    mount(container, exit) {
+      onExit = exit || null;
+      muted = store.get('muted') === '1';
       if (root && root.isConnected && container.contains(root)) return;
       if (root) this.unmount();
       container.innerHTML = '';

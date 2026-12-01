@@ -684,7 +684,11 @@
 
     <script src="config.js"></script>
     <script src="catalog.js"></script>
-    <script src="acorn.js"></script>
+    <script src="games/art.js"></script>
+    <script src="games/ninja.js"></script>
+    <script src="games/match.js"></script>
+    <script src="games/maze.js"></script>
+    <script src="games/hub.js"></script>
     <script>
       const svg = (d, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 2}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
       const ICONS = {
@@ -1000,8 +1004,8 @@
       function render() {
         if (!state.data) return;
         renderTabbar();
-        if (state.page === 'game') return AcornGame.mount(app);
-        AcornGame.unmount();
+        if (state.page === 'game') return AcornGames.mount(app);
+        AcornGames.unmount();
         if (state.page === 'tasks') renderTasks();
         else if (!state.person || state.data.people.indexOf(state.person) === -1) renderPeople();
         else renderPerson();
