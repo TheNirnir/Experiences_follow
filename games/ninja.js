@@ -238,6 +238,7 @@
           <div class="ag-big" data-o="score">0</div>
           <div class="ag-rank" data-o="rank"></div>
           <div class="ag-new" data-o="new" hidden>שיא חדש!</div>
+          <div data-o="lb" hidden style="margin-top:12px;font-size:.88rem;font-weight:700;color:#ffcf8a;line-height:1.4"></div>
           <div class="ag-stats">
             <div><b data-o="sliced">0</b><span>בלוטים נחתכו</span></div>
             <div><b data-o="combo">0</b><span>קומבו הכי גדול</span></div>
@@ -405,6 +406,7 @@
     el.o.sliced.textContent = sliced;
     el.o.combo.textContent = bestCombo;
     el.o.best.textContent = Math.max(prev, score);
+    window.AcornArt.report('ninja-' + mode, score, el.o.lb);
     showPanel('over');
     sfx.end();
     if (isNew && score > 0) for (let i = 0; i < 60; i++) confetti();

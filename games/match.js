@@ -317,6 +317,7 @@
     el.o.chain.textContent = bestChain + 1;
     el.o.best.textContent = Math.max(prev, score);
     el.o.isNew.hidden = !isNew || !score;
+    A.report('match', score, el.o.lb);
     showPanel('over');
     [523, 392, 330, 262].forEach((f, i) => snd.tone('triangle', f, f, i * 0.12, 0.3, 0.12));
   }
@@ -593,7 +594,10 @@
     if (a === 'play' || a === 'again') startGame();
     else if (a === 'next') { level++; startLevel(); }
     else if (a === 'menu') { phase = 'menu'; showPanel('menu'); }
-    else if (a === 'exit') { if (onExit) onExit(); }
+    else if (a === 'exit') {
+      if ((phase === 'play' || phase === 'levelup') && score > 0) { phase = 'menu'; A.report('match', score); }
+      if (onExit) onExit();
+    }
     else if (a === 'mute') { snd.setMuted(!snd.muted()); showPanel(el.panels[phase] ? phase : null); if (!snd.muted()) snd.tone('sine', 660, 880, 0, 0.1, 0.1); }
   }
 
@@ -664,6 +668,7 @@
           <span class="gx-kicker">נגמרו המהלכים</span>
           <div class="gx-big" data-o="score">0</div>
           <div class="gx-new" data-o="isNew" hidden>שיא חדש!</div>
+          <div data-o="lb" hidden style="margin-top:12px;font-size:.88rem;font-weight:700;color:#ffcf8a;line-height:1.4"></div>
           <div class="gx-stats">
             <div><b data-o="level">1</b><span>הגעת לשלב</span></div>
             <div><b data-o="chain">1</b><span>שרשרת הכי ארוכה</span></div>

@@ -34,6 +34,10 @@ const ROOT_KEY = 'תיקיית הגשות';
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
 const SHEET_MIME = 'application/vnd.google-apps.spreadsheet';
 const TASK_COLS = 9;
+/** לוח השיאים של משחקי הבלוטים: שורה לכל אדם בכל משחק, עם השיא שלו */
+const SHEET_SCORES = 'שיאים';
+const GAMES = ['ninja-classic', 'ninja-rush', 'match', 'maze'];
+const MAX_SCORE = 10000000;
 
 /**
  * שלבי מעגל החניכה (לפי ה.ה קה"ד צוותי, סעיף 4(2)), זהים לשני הסוגים.
@@ -84,7 +88,8 @@ const ACTIONS = {
   deleteAssignment: deleteAssignment,
   setSubmitted: setSubmitted,
   uploadSubmission: uploadSubmission,
-  submitExcel: submitExcel
+  submitExcel: submitExcel,
+  submitScore: submitScore
 };
 
 /** GET → כל הנתונים */
@@ -184,6 +189,14 @@ function ensureSetup_() {
     styleHeader_(settings, 3);
   }
 
+  let scores = ss.getSheetByName(SHEET_SCORES);
+  if (!scores) {
+    scores = ss.insertSheet(SHEET_SCORES);
+    scores.getRange(1, 1, 1, 5).setValues([['משחק', 'שם', 'שיא', 'משחקים', 'עודכן']]);
+    scores.getRange('A:B').setNumberFormat('@');
+    styleHeader_(scores, 5);
+  }
+
   // מטלות התחלתיות: נכנסות פעם אחת בלבד (גם אם הלשונית כבר הייתה קיימת)
   if (!getSetting_(SEED_KEY).value) {
     const existing = rows_(tasks).map(function (r) { return String(r[1]); });
@@ -262,10 +275,16 @@ function getData() {
       return s;
     });
 
+  const scores = rows_(ss.getSheetByName(SHEET_SCORES))
+    .filter(function (r) { return r[0] !== '' && r[1] !== ''; })
+    .map(function (r) {
+      return { game: String(r[0]), person: String(r[1]), score: Number(r[2]) || 0, plays: Number(r[3]) || 0, time: iso_(r[4]) };
+    });
+
   return {
     people: people, types: TYPES, stages: stages, experiences: experiences,
     places: PLACES, assignments: assignments, submissions: submissions,
-    driveFolder: getSetting_(ROOT_KEY).url
+    driveFolder: getSetting_(ROOT_KEY).url, scores: scores
   };
 }
 
@@ -359,6 +378,32 @@ function findRow_(sheet, id) {
     }
   }
   throw new Error('ההתנסות לא נמצאה (אולי נמחקה)');
+}
+
+// ---------- לוח שיאים ----------
+
+/** תוצאה של משחק שנגמר: סופר משחק, ומעדכן את השיא רק אם הוא גבוה מהקודם */
+function submitScore(game, person, score) {
+  game = String(game || '');
+  person = String(person || '').trim();
+  score = Math.floor(Number(score));
+  if (GAMES.indexOf(game) === -1) throw new Error('משחק לא מוכר');
+  if (!isFinite(score) || score < 0 || score > MAX_SCORE) throw new Error('ניקוד לא תקין');
+
+  return withLock_(function () {
+    if (peopleList_().indexOf(person) === -1) throw new Error('השם לא נמצא ברשימה');
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_SCORES);
+    const all = rows_(sheet);
+    for (let i = 0; i < all.length; i++) {
+      if (String(all[i][0]) !== game || String(all[i][1]) !== person) continue;
+      const best = Number(all[i][2]) || 0;
+      sheet.getRange(i + 2, 3, 1, 3).setValues([[
+        Math.max(best, score), (Number(all[i][3]) || 0) + 1, score > best ? new Date() : all[i][4]
+      ]]);
+      return;
+    }
+    sheet.appendRow([game, person, score, 1, new Date()]);
+  });
 }
 
 /** מבצע כתיבה תחת נעילה ומחזיר את כל הנתונים המעודכנים. */

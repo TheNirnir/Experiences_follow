@@ -851,8 +851,11 @@
         try { tasks = JSON.parse(localStorage.getItem('exp:demo-tasks') || 'null'); } catch (e) { tasks = null; }
         if (!Array.isArray(tasks)) tasks = seedTasks('d-seed-');
         try { subs = JSON.parse(localStorage.getItem('exp:demo-subs') || '[]'); } catch (e) { subs = []; }
+        let scores;
+        try { scores = JSON.parse(localStorage.getItem('exp:demo-scores') || '[]'); } catch (e) { scores = []; }
         const save = () => {
           try {
+            localStorage.setItem('exp:demo-scores', JSON.stringify(scores));
             localStorage.setItem('exp:demo', JSON.stringify(exps));
             localStorage.setItem('exp:demo-tasks', JSON.stringify(tasks));
             localStorage.setItem('exp:demo-subs', JSON.stringify(subs));
@@ -860,7 +863,7 @@
         };
         const PLACES = ['קמפוס', 'דרייב', 'אקסל', 'כתב יד'];
         const snap = () => JSON.parse(JSON.stringify({
-          people, types: TYPES, stages, experiences: exps, places: PLACES, assignments: tasks, submissions: subs
+          people, types: TYPES, stages, experiences: exps, places: PLACES, assignments: tasks, submissions: subs, scores
         }));
         const setSub = (aid, person, mode, on, values) => {
           subs = subs.filter(s => !(s.aid === aid && s.person === person));
@@ -902,6 +905,13 @@
           setSubmitted(aid, person, on) { setSub(aid, person, 'manual', on); save(); return delay(snap()); },
           // במצב הדגמה אין דרייב: רק נרשם שהוגש
           uploadSubmission(aid, person) { setSub(aid, person, 'upload', true); save(); return new Promise(r => setTimeout(() => r(snap()), 900)); },
+          submitScore(game, person, score) {
+            const s = scores.find(x => x.game === game && x.person === person);
+            const now = new Date().toISOString();
+            if (s) { s.plays++; if (score > s.score) { s.score = score; s.time = now; } }
+            else scores.push({ game, person, score, plays: 1, time: now });
+            save(); return delay(snap());
+          },
           // במצב הדגמה אין גיליון: התשובות נשמרות בדפדפן
           submitExcel(aid, person, values) {
             const old = subs.find(s => s.aid === aid && s.person === person);
@@ -910,6 +920,34 @@
           }
         };
       })();
+
+      // ---------- לוח השיאים: הגשר בין המשחקים (games/) לנתונים ----------
+      // "מי אני" משותף עם דף המטלות (exp:me), כך שבוחרים שם פעם אחת
+      window.GameLB = {
+        supported: () => !!(state.data && Array.isArray(state.data.scores)),
+        people: () => (state.data && state.data.people) || [],
+        scores: () => (state.data && state.data.scores) || [],
+        me() {
+          const m = storeGet('me');
+          return m && this.people().indexOf(m) !== -1 ? m : null;
+        },
+        setMe(name) { storeSet('me', name || null); },
+        // תוצאה של משחק שנגמר. מחזיר האם זה שיא אישי חדש
+        submit(game, score) {
+          const person = this.me();
+          if (!person || !this.supported()) return null;
+          score = Math.max(0, Math.floor(Number(score) || 0));
+          const old = state.data.scores.find(s => s.game === game && s.person === person);
+          const isBest = score > 0 && (!old || score > old.score);
+          mutate(() => call('submitScore', game, person, score), () => {
+            const now = new Date().toISOString();
+            const s = state.data.scores.find(x => x.game === game && x.person === person);
+            if (s) { s.plays++; if (score > s.score) { s.score = score; s.time = now; } }
+            else state.data.scores.push({ game, person, score, plays: 1, time: now });
+          }, isBest ? '🏆 שיא אישי חדש נשמר בלוח!' : null);
+          return { isBest };
+        }
+      };
 
       // ---------- toast (עם כפתור פעולה אופציונלי, למשל "ביטול") ----------
       let toastTimer, toastAction = null;
@@ -1004,7 +1042,7 @@
       function render() {
         if (!state.data) return;
         renderTabbar();
-        if (state.page === 'game') return AcornGames.mount(app);
+        if (state.page === 'game') { AcornGames.mount(app); AcornGames.refresh(); return; }
         AcornGames.unmount();
         if (state.page === 'tasks') renderTasks();
         else if (!state.person || state.data.people.indexOf(state.person) === -1) renderPeople();

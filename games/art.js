@@ -346,6 +346,14 @@
   // הקפצה קטנה למספר שהשתנה
   function bump(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); setTimeout(() => el.classList.remove('bump'), 150); }
 
-  window.AcornArt = { TAU, rand, KINDS, SR, SS, nutPath, capPath, star, drawAcorn, drawNest, makeSprite, sprites, tiles, drawSprite, snd, store,
+  // שולח תוצאה ללוח השיאים (דרך מסך המשחקים) ומציג את השורה שחזרה באלמנט
+  function report(game, score, el) {
+    let text = '';
+    try { text = window.AcornGames && window.AcornGames.report ? window.AcornGames.report(game, score) : ''; } catch (e) { text = ''; }
+    if (el) { el.textContent = text; el.hidden = !text; }
+    return text;
+  }
+
+  window.AcornArt = { report, TAU, rand, KINDS, SR, SS, nutPath, capPath, star, drawAcorn, drawNest, makeSprite, sprites, tiles, drawSprite, snd, store,
     injectCss, ICONS, muteLabel, bump };
 })();

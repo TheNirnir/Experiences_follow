@@ -231,6 +231,7 @@
     el.o.caught.textContent = foxesCaught;
     el.o.best.textContent = Math.max(prev, score);
     el.o.isNew.hidden = !isNew || !score;
+    A.report('maze', score, el.o.lb);
     showPanel('over');
     [523, 392, 330, 262].forEach((f, i) => snd.tone('triangle', f, f, i * 0.12, 0.3, 0.12));
   }
@@ -610,7 +611,10 @@
     else if (a === 'pause') pause();
     else if (a === 'resume') resume();
     else if (a === 'menu') { phase = 'menu'; showPanel('menu'); }
-    else if (a === 'exit') { if (onExit) onExit(); }
+    else if (a === 'exit') {
+      if (['play', 'ready', 'dying', 'clear', 'paused'].indexOf(phase) !== -1 && score > 0) { phase = 'menu'; A.report('maze', score); }
+      if (onExit) onExit();
+    }
     else if (a === 'mute') { snd.setMuted(!snd.muted()); root.querySelectorAll('[data-z="mute"]').forEach(n => { n.innerHTML = A.muteLabel(); }); }
   }
 
@@ -681,6 +685,7 @@
           <span class="gx-kicker">השועלים ניצחו הפעם</span>
           <div class="gx-big" data-o="score">0</div>
           <div class="gx-new" data-o="isNew" hidden>שיא חדש!</div>
+          <div data-o="lb" hidden style="margin-top:12px;font-size:.88rem;font-weight:700;color:#ffcf8a;line-height:1.4"></div>
           <div class="gx-stats">
             <div><b data-o="level">1</b><span>הגעת לשלב</span></div>
             <div><b data-o="caught">0</b><span>שועלים נתפסו</span></div>
