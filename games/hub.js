@@ -19,6 +19,21 @@
       id: 'maze', mod: () => window.AcornMaze, title: 'מבוך הסנאי', desc: 'הסנאי אוסף בלוטים במבוך ובורח מהשועלים. בלוט זהב הופך את התמונה.',
       c1: '#ffd43b', c2: '#f08c00', bg: 'linear-gradient(160deg,#16220f,#2b3d22 60%,#5a4a1e)',
       best: () => +(A.store.get('maze-best') || 0)
+    },
+    {
+      id: 'jump', mod: () => window.AcornJump, title: 'בלוט קופץ', desc: 'קופצים מענף לענף במעלה עץ אלון אינסופי, עד הכוכבים.',
+      c1: '#74c0fc', c2: '#1c7ed6', bg: 'linear-gradient(160deg,#1864ab,#4dabf7 60%,#d0ebff)',
+      best: () => +(A.store.get('jump-best') || 0)
+    },
+    {
+      id: 'sling', mod: () => window.AcornSling, title: 'מבצר הסנאים', desc: 'יורים בלוטים מרוגטקה ומפילים את המבצרים של הסנאים.',
+      c1: '#ff922b', c2: '#e8590c', bg: 'linear-gradient(160deg,#7ec8f0,#fdf1d0 75%,#6aa84f)',
+      best: () => +(A.store.get('sling-best') || 0)
+    },
+    {
+      id: 'run', mod: () => window.AcornRun, title: 'בלוט רץ', desc: 'רצים על הענפים בצמרת: קופצים מעל קוצים וגולשים מתחת לקורים.',
+      c1: '#ffd43b', c2: '#f59f00', bg: 'linear-gradient(160deg,#7cc8f2,#e6f6ff)',
+      best: () => +(A.store.get('run-best') || 0)
     }
   ];
 
@@ -42,7 +57,8 @@
     background: rgba(255,255,255,.06); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
     box-shadow: 0 20px 40px -24px rgba(0,0,0,.7); transition: transform .15s, border-color .2s, background .2s;
     animation: gh-in .5s cubic-bezier(.2,1.3,.4,1) backwards; }
-  .gh-card:nth-child(2) { animation-delay: .07s; } .gh-card:nth-child(3) { animation-delay: .14s; }
+  .gh-card:nth-child(2) { animation-delay: .06s; } .gh-card:nth-child(3) { animation-delay: .12s; }
+  .gh-card:nth-child(4) { animation-delay: .18s; } .gh-card:nth-child(5) { animation-delay: .24s; } .gh-card:nth-child(6) { animation-delay: .3s; }
   @keyframes gh-in { from { opacity: 0; transform: translateY(20px) scale(.96); } }
   .gh-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.09); }
   .gh-card:active { transform: scale(.98); }
@@ -93,8 +109,9 @@
   .gh-guest { margin-top: 12px; width: 100%; background: none; border: 0; color: rgba(255,240,220,.6); font: inherit; font-weight: 600; cursor: pointer; padding: 10px; }
   `;
 
-  const BOARDS = [['ninja-classic', 'נינג׳ה · קלאסי'], ['ninja-rush', 'נינג׳ה · 60 שניות'], ['match', 'שלישיית האלון'], ['maze', 'מבוך הסנאי']];
-  const CARD_BOARDS = { ninja: ['ninja-classic', 'ninja-rush'], match: ['match'], maze: ['maze'] };
+  const BOARDS = [['ninja-classic', 'נינג׳ה · קלאסי'], ['ninja-rush', 'נינג׳ה · 60 שניות'], ['match', 'שלישיית האלון'], ['maze', 'מבוך הסנאי'],
+    ['jump', 'בלוט קופץ'], ['sling', 'מבצר הסנאים'], ['run', 'בלוט רץ']];
+  const CARD_BOARDS = { ninja: ['ninja-classic', 'ninja-rush'], match: ['match'], maze: ['maze'], jump: ['jump'], sling: ['sling'], run: ['run'] };
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   const esc = v => String(v).replace(/[&<>"']/g, c => ESC[c]);
   const LB = () => (window.GameLB && window.GameLB.supported()) ? window.GameLB : null;

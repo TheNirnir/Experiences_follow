@@ -354,6 +354,52 @@
     return text;
   }
 
-  window.AcornArt = { report, TAU, rand, KINDS, SR, SS, nutPath, capPath, star, drawAcorn, drawNest, makeSprite, sprites, tiles, drawSprite, snd, store,
+  // ---------- גיבור הבלוט: בלוט עם פרצוף (לקופץ, לרץ ולמבצר) ----------
+  // mood: happy | scared | angry | dizzy | focus. look: [x, y] בין -1 ל-1 (לאן מסתכלים)
+  function drawHero(c, r, mood, t, look, kind) {
+    const S = sprites();
+    drawSprite(c, S[kind || 'acorn'], r);
+    const lx = look ? look[0] * 0.05 * r : 0, ly = look ? look[1] * 0.05 * r : 0;
+    const blink = mood !== 'scared' && mood !== 'dizzy' && ((t || 0) % 3.3) < 0.13;
+    for (const sx of [-1, 1]) {
+      const ex = sx * 0.27 * r, ey = 0.36 * r;
+      if (mood === 'dizzy') {
+        c.strokeStyle = '#2a1408'; c.lineWidth = 0.07 * r; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(ex - 0.09 * r, ey - 0.09 * r); c.lineTo(ex + 0.09 * r, ey + 0.09 * r);
+        c.moveTo(ex + 0.09 * r, ey - 0.09 * r); c.lineTo(ex - 0.09 * r, ey + 0.09 * r); c.stroke();
+        continue;
+      }
+      if (blink) {
+        c.strokeStyle = '#2a1408'; c.lineWidth = 0.06 * r; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(ex - 0.12 * r, ey); c.quadraticCurveTo(ex, ey + 0.07 * r, ex + 0.12 * r, ey); c.stroke();
+      } else {
+        c.fillStyle = '#fffaf0';
+        c.beginPath(); c.ellipse(ex, ey, 0.16 * r, mood === 'scared' ? 0.22 * r : 0.19 * r, 0, 0, TAU); c.fill();
+        c.lineWidth = 0.025 * r; c.strokeStyle = 'rgba(60,30,10,.4)'; c.stroke();
+        c.fillStyle = '#2a1408';
+        c.beginPath(); c.arc(ex + lx, ey + ly + 0.02 * r, mood === 'scared' ? 0.055 * r : 0.09 * r, 0, TAU); c.fill();
+        c.fillStyle = '#fff';
+        c.beginPath(); c.arc(ex + lx + 0.035 * r, ey + ly - 0.02 * r, 0.03 * r, 0, TAU); c.fill();
+      }
+      if (mood === 'angry' || mood === 'focus') {
+        c.strokeStyle = '#3b1d0a'; c.lineWidth = 0.075 * r; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(ex + sx * 0.17 * r, ey - 0.24 * r); c.lineTo(ex - sx * 0.12 * r, ey - (mood === 'angry' ? 0.13 : 0.19) * r); c.stroke();
+      }
+    }
+    c.fillStyle = 'rgba(255,110,110,.35)';
+    for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * 0.44 * r, 0.6 * r, 0.1 * r, 0.065 * r, 0, 0, TAU); c.fill(); }
+    c.strokeStyle = '#3b1d0a'; c.fillStyle = '#7a2418'; c.lineWidth = 0.055 * r; c.lineCap = 'round';
+    if (mood === 'scared' || mood === 'dizzy') {
+      c.beginPath(); c.ellipse(0, 0.7 * r, 0.08 * r, 0.11 * r, 0, 0, TAU); c.fill();
+    } else if (mood === 'angry') {
+      c.beginPath(); c.moveTo(-0.14 * r, 0.7 * r); c.quadraticCurveTo(0, 0.62 * r, 0.14 * r, 0.7 * r); c.stroke();
+    } else if (mood === 'focus') {
+      c.beginPath(); c.moveTo(-0.1 * r, 0.66 * r); c.lineTo(0.1 * r, 0.66 * r); c.stroke();
+    } else {
+      c.beginPath(); c.arc(0, 0.56 * r, 0.16 * r, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+    }
+  }
+
+  window.AcornArt = { drawHero, report, TAU, rand, KINDS, SR, SS, nutPath, capPath, star, drawAcorn, drawNest, makeSprite, sprites, tiles, drawSprite, snd, store,
     injectCss, ICONS, muteLabel, bump };
 })();

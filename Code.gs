@@ -36,7 +36,7 @@ const SHEET_MIME = 'application/vnd.google-apps.spreadsheet';
 const TASK_COLS = 9;
 /** לוח השיאים של משחקי הבלוטים: שורה לכל אדם בכל משחק, עם השיא שלו */
 const SHEET_SCORES = 'שיאים';
-const GAMES = ['ninja-classic', 'ninja-rush', 'match', 'maze'];
+const GAMES = ['ninja-classic', 'ninja-rush', 'match', 'maze', 'jump', 'sling', 'run'];
 const MAX_SCORE = 10000000;
 
 /**
