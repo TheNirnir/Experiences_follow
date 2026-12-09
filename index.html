@@ -900,7 +900,8 @@
         if (!res.ok) throw new Error('שגיאת רשת (' + res.status + ')');
         const j = await res.json();
         if (j && j.error) throw new Error(j.error);
-        return withTasks(j);
+        // תוצאות משחקים שעוד מחכות לשמירה ממשיכות להופיע בלוח גם אחרי רענון
+        return fn === 'submitScore' ? j : overlayPendingScores(withTasks(j));
       }
 
       // כשהשרת עוד לא תומך במטלות: מציגים את המטלות ההתחלתיות לקריאה בלבד
@@ -1051,15 +1052,82 @@
           score = Math.max(0, Math.floor(Number(score) || 0));
           const old = state.data.scores.find(s => s.game === game && s.person === person);
           const isBest = score > 0 && (!old || score > old.score);
-          mutate(() => call('submitScore', game, person, score), () => {
-            const now = new Date().toISOString();
-            const s = state.data.scores.find(x => x.game === game && x.person === person);
-            if (s) { s.plays++; if (score > s.score) { s.score = score; s.time = now; } }
-            else state.data.scores.push({ game, person, score, plays: 1, time: now });
-          }, isBest ? '🏆 שיא אישי חדש נשמר בלוח!' : null);
+          const item = { game, person, score, time: new Date().toISOString() };
+          applyScore(state.data.scores, item);
+          pendingScores.push(item);
+          savePendingScores();
+          render();
+          if (isBest) toast('🏆 שיא אישי חדש נשמר בלוח!');
+          flushScores();
           return { isBest };
         }
       };
+
+      // ---------- שמירת תוצאות משחקים ----------
+      // כשכמה אנשים מסיימים משחק ביחד השרת יכול להיות עמוס. לכן כל תוצאה נכנסת לתור
+      // ששמור בדפדפן, ונשלחת שוב ושוב עד שהיא נשמרת (גם אחרי סגירת הדף), במקום ללכת לאיבוד.
+      let pendingScores;
+      try { pendingScores = JSON.parse(storeGet('pending-scores') || '[]'); } catch (e) { pendingScores = []; }
+      if (!Array.isArray(pendingScores)) pendingScores = [];
+      let flushingScores = false, scoreRetryTimer = null;
+
+      function savePendingScores() { storeSet('pending-scores', pendingScores.length ? JSON.stringify(pendingScores) : null); }
+
+      function applyScore(list, it) {
+        const s = list.find(x => x.game === it.game && x.person === it.person);
+        if (s) { s.plays++; if (it.score > s.score) { s.score = it.score; s.time = it.time; } }
+        else list.push({ game: it.game, person: it.person, score: it.score, plays: 1, time: it.time });
+      }
+
+      function overlayPendingScores(d) {
+        if (d && Array.isArray(d.scores)) pendingScores.forEach(it => applyScore(d.scores, it));
+        return d;
+      }
+
+      // שגיאה זמנית (עומס, רשת) שכדאי לנסות שוב, לעומת דחייה של השרת
+      const isTransient = e => /עמוס|רשת|fetch|network|timeout|lock|invoked|JSON|token/i.test((e && e.message) || '');
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+      async function flushScores() {
+        if (flushingScores || !pendingScores.length) return;
+        flushingScores = true;
+        clearTimeout(scoreRetryTimer);
+        try {
+          while (pendingScores.length) {
+            const it = pendingScores[0];
+            let res = null, err = null;
+            // כמה ניסיונות מהירים, עם המתנה אקראית כדי שכולם לא יחזרו לשרת באותו רגע
+            for (let a = 0; a < 4 && !res; a++) {
+              if (a) await sleep(1500 * Math.pow(2, a - 1) + Math.random() * 2000);
+              try { res = await call('submitScore', it.game, it.person, it.score); }
+              catch (e) {
+                err = e;
+                // תוצאה שהשרת דוחה (למשל שם שנמחק) לא תצליח גם בפעם הבאה
+                if (!isTransient(e)) break;
+              }
+            }
+            pendingScores.shift();
+            if (!res) {
+              if (!isTransient(err)) {
+                savePendingScores();
+                toast('התוצאה לא נשמרה: ' + ((err && err.message) || 'שגיאה'));
+                continue;
+              }
+              pendingScores.unshift(it);
+              // ננסה שוב עוד חצי דקה; התוצאה כבר שמורה בדפדפן
+              scoreRetryTimer = setTimeout(flushScores, 30000);
+              return;
+            }
+            savePendingScores();
+            if (state.data && Array.isArray(res.scores)) {
+              state.data.scores = overlayPendingScores({ scores: res.scores }).scores;
+              if (state.pending === 0) render();
+            }
+          }
+        } finally {
+          flushingScores = false;
+        }
+      }
 
       // ---------- toast (עם כפתור פעולה אופציונלי, למשל "ביטול") ----------
       let toastTimer, toastAction = null;
@@ -1097,6 +1165,7 @@
         try {
           const d = await call('getData');
           if (state.pending === 0) { state.data = d; render(); }
+          flushScores();
         } catch (e) {
           if (!state.data) renderError(e);
           else toast('הרענון נכשל');

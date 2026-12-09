@@ -38,6 +38,8 @@ const TASK_COLS = 9;
 const SHEET_SCORES = 'שיאים';
 const GAMES = ['ninja-classic', 'ninja-rush', 'match', 'maze', 'jump', 'sling', 'run'];
 const MAX_SCORE = 10000000;
+/** כמה זמן (מ"ש) מחכים לנעילה כשכמה אנשים שומרים ביחד */
+const LOCK_WAIT = 30000;
 // שחקנים נוספים במשחקים בלבד (לא חניכים): כל קבוצה מופיעה בבחירת השם תחת כותרת משלה
 const GAME_GROUPS = [
   { name: 'מפק"צית', people: ['שקד'] },
@@ -280,17 +282,21 @@ function getData() {
       return s;
     });
 
-  const scores = rows_(ss.getSheetByName(SHEET_SCORES))
-    .filter(function (r) { return r[0] !== '' && r[1] !== ''; })
-    .map(function (r) {
-      return { game: String(r[0]), person: String(r[1]), score: Number(r[2]) || 0, plays: Number(r[3]) || 0, time: iso_(r[4]) };
-    });
+  const scores = scoresList_();
 
   return {
     people: people, types: TYPES, stages: stages, experiences: experiences,
     places: PLACES, assignments: assignments, submissions: submissions,
     driveFolder: getSetting_(ROOT_KEY).url, scores: scores, groups: GAME_GROUPS
   };
+}
+
+function scoresList_() {
+  return rows_(SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_SCORES))
+    .filter(function (r) { return r[0] !== '' && r[1] !== ''; })
+    .map(function (r) {
+      return { game: String(r[0]), person: String(r[1]), score: Number(r[2]) || 0, plays: Number(r[3]) || 0, time: iso_(r[4]) };
+    });
 }
 
 function peopleList_() {
@@ -387,34 +393,46 @@ function findRow_(sheet, id) {
 
 // ---------- לוח שיאים ----------
 
-/** תוצאה של משחק שנגמר: סופר משחק, ומעדכן את השיא רק אם הוא גבוה מהקודם */
+/**
+ * תוצאה של משחק שנגמר: סופר משחק, ומעדכן את השיא רק אם הוא גבוה מהקודם.
+ * כשכמה אנשים מסיימים משחק ביחד, כולם מחכים לאותה נעילה, ולכן מה שקורה בתוכה קצר:
+ * הבדיקות נעשות לפני, ומוחזר רק לוח השיאים (בלי כל שאר הנתונים).
+ */
 function submitScore(game, person, score) {
   game = String(game || '');
   person = String(person || '').trim();
   score = Math.floor(Number(score));
   if (GAMES.indexOf(game) === -1) throw new Error('משחק לא מוכר');
   if (!isFinite(score) || score < 0 || score > MAX_SCORE) throw new Error('ניקוד לא תקין');
+  if (peopleList_().indexOf(person) === -1 && !GAME_GROUPS.some(function (g) { return g.people.indexOf(person) !== -1; })) throw new Error('השם לא נמצא ברשימה');
 
-  return withLock_(function () {
-    if (peopleList_().indexOf(person) === -1 && !GAME_GROUPS.some(function (g) { return g.people.indexOf(person) !== -1; })) throw new Error('השם לא נמצא ברשימה');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(LOCK_WAIT)) throw new Error('השרת עמוס כרגע');
+  try {
     const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_SCORES);
-    const all = rows_(sheet);
-    for (let i = 0; i < all.length; i++) {
-      if (String(all[i][0]) !== game || String(all[i][1]) !== person) continue;
+    const last = sheet.getLastRow();
+    const all = last >= 2 ? sheet.getRange(2, 1, last - 1, 5).getValues() : [];
+    let i = 0;
+    while (i < all.length && (String(all[i][0]) !== game || String(all[i][1]) !== person)) i++;
+    if (i < all.length) {
       const best = Number(all[i][2]) || 0;
       sheet.getRange(i + 2, 3, 1, 3).setValues([[
         Math.max(best, score), (Number(all[i][3]) || 0) + 1, score > best ? new Date() : all[i][4]
       ]]);
-      return;
+    } else {
+      sheet.getRange(Math.max(last, 1) + 1, 1, 1, 5).setValues([[game, person, score, 1, new Date()]]);
     }
-    sheet.appendRow([game, person, score, 1, new Date()]);
-  });
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  return { scores: scoresList_() };
 }
 
 /** מבצע כתיבה תחת נעילה ומחזיר את כל הנתונים המעודכנים. */
 function withLock_(fn) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  if (!lock.tryLock(LOCK_WAIT)) throw new Error('השרת עמוס כרגע, נסו שוב בעוד רגע');
   try {
     fn();
     SpreadsheetApp.flush();
@@ -521,7 +539,7 @@ function uploadSubmission(aid, person, base64) {
   // 1. בדיקות + תיקיית המטלה (תחת נעילה, כדי לא ליצור שתי תיקיות באותו שם)
   let task, folderId;
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  lock.waitLock(LOCK_WAIT);
   try {
     const data = getData();
     if (data.people.indexOf(person) === -1) throw new Error('שם לא קיים');
