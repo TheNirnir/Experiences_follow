@@ -102,6 +102,7 @@
   @keyframes gh-up { from { transform: translateY(40px); opacity: 0; } }
   .gh-sheet h3 { margin: 0 0 4px; font-size: 1.3rem; font-weight: 900; }
   .gh-sheet p { margin: 0 0 14px; color: rgba(255,240,220,.65); font-size: .9rem; }
+  .gh-sheet h4 { margin: 18px 0 8px; font-size: 1rem; font-weight: 800; color: rgba(255,240,220,.8); }
   .gh-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
   .gh-name { padding: 12px 10px; border-radius: 16px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06);
     color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
@@ -227,12 +228,14 @@
     const lb = LB();
     if (!lb) return;
     const me = lb.me();
+    const names = list => `<div class="gh-names">${list.map(p => `<button class="gh-name${p === me ? ' on' : ''}" data-name="${esc(p)}">${esc(p)}</button>`).join('')}</div>`;
     const el = document.createElement('div');
     el.className = 'gh-pick';
     el.innerHTML = `<div class="gh-sheet">
       <h3>מי משחק?</h3>
       <p>השיאים שלך יישמרו בלוח תחת השם הזה.</p>
-      <div class="gh-names">${lb.people().map(p => `<button class="gh-name${p === me ? ' on' : ''}" data-name="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+      ${names(lb.trainees ? lb.trainees() : lb.people())}
+      ${lb.room && lb.room().length ? `<h4>חדר</h4>${names(lb.room().filter(p => !lb.trainees || lb.trainees().indexOf(p) === -1))}` : ''}
       <button class="gh-guest" data-h="guest">לשחק בלי שם (התוצאה לא נשמרת בלוח)</button>
     </div>`;
     el.addEventListener('click', e => {

@@ -38,6 +38,8 @@ const TASK_COLS = 9;
 const SHEET_SCORES = 'שיאים';
 const GAMES = ['ninja-classic', 'ninja-rush', 'match', 'maze', 'jump', 'sling', 'run'];
 const MAX_SCORE = 10000000;
+// שחקנים נוספים במשחקים בלבד (לא חניכים): מופיעים בבחירת השם תחת "חדר"
+const ROOM = ['יוסי לוז', 'אליחי סלקמון', 'דוד סוזנה', 'יוסף סואידה'];
 
 /**
  * שלבי מעגל החניכה (לפי ה.ה קה"ד צוותי, סעיף 4(2)), זהים לשני הסוגים.
@@ -284,7 +286,7 @@ function getData() {
   return {
     people: people, types: TYPES, stages: stages, experiences: experiences,
     places: PLACES, assignments: assignments, submissions: submissions,
-    driveFolder: getSetting_(ROOT_KEY).url, scores: scores
+    driveFolder: getSetting_(ROOT_KEY).url, scores: scores, room: ROOM
   };
 }
 
@@ -391,7 +393,7 @@ function submitScore(game, person, score) {
   if (!isFinite(score) || score < 0 || score > MAX_SCORE) throw new Error('ניקוד לא תקין');
 
   return withLock_(function () {
-    if (peopleList_().indexOf(person) === -1) throw new Error('השם לא נמצא ברשימה');
+    if (peopleList_().indexOf(person) === -1 && ROOM.indexOf(person) === -1) throw new Error('השם לא נמצא ברשימה');
     const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_SCORES);
     const all = rows_(sheet);
     for (let i = 0; i < all.length; i++) {
