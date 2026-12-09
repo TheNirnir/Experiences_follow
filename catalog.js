@@ -20,6 +20,7 @@ window.CATALOG = [
   { name: "קא״ר", type: "פיקודית", group: "התנסות פיקודית", file: "files/קא״ר.docx" },
   { name: "קמב״ץ", type: "פיקודית", group: "התנסות פיקודית", file: "files/קמב״ץ.pdf" },
   { name: "קרוסלת הטיפול בפרט", type: "פיקודית", group: "התנסות פיקודית", file: "files/קרוסלת הטיפול בפרט.pdf" },
+  { name: "אחראי כשירות", type: "הדרכתית", group: "התנסות הדרכתית", file: "files/אחראי כשירות.pdf" },
   { name: "שיעור הבחירה בחיים", type: "הדרכתית", group: "שיעורי צוער", file: "files/שיעור הבחירה בחיים.pdf" },
   { name: "שיעור הבחירה להיות קצין", type: "הדרכתית", group: "שיעורי צוער", file: "files/שיעור הבחירה להיות קצין.pdf" },
   { name: "שיעור הגדרת הקצין", type: "הדרכתית", group: "שיעורי צוער", file: "files/שיעור הגדרת הקצין.pdf" },
@@ -35,7 +36,6 @@ window.CATALOG = [
   { name: "סיור ברובע ההיסטורי", type: "הדרכתית", group: "סיורים", file: "files/סיור ברובע ההיסטורי.pdf" },
   { name: "סיור גבעת התחמושת", type: "הדרכתית", group: "סיורים", file: "files/סיור גבעת התחמושת.pdf" },
   { name: "סיור שכונת מוסררה", type: "הדרכתית", group: "סיורים", file: "files/סיור שכונת מוסררה.pdf" },
-  { name: "אחראי כשירות", type: "", group: "אחר", file: "files/אחראי כשירות.pdf" },
   { name: "הערכת מצב", type: "", group: "אחר", file: "files/הערכת מצב.pdf" },
 ];
 
