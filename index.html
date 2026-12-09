@@ -1287,7 +1287,9 @@
       }
       // הבלוט בראש דף המטלות: מה הכי דחוף (לי, או לצוות אם לא נבחר שם)
       function tasksMascot() {
-        const me = whoAmI();
+        // אישי רק כשבחרו במפורש "מה שלא הגשתי" עם שם. אחרת על כל הצוות,
+        // כדי לא לדבר אל האדם הלא נכון במכשיר משותף
+        const me = state.taskFilter === 'mine' && !state.pickMe ? whoAmI() : null;
         const pool = tasksOf().filter(t => me ? !subFor(t.id, me) : !allIn(t));
         if (!pool.length) {
           return Acorn.say('sleepy', me ? `${esc(me)}, הגשת הכול. אני הולך לנמנם 💤` : 'כולם הגישו הכול. אפשר לנמנם 💤');
