@@ -397,8 +397,9 @@ function findRow_(sheet, id) {
  * תוצאה של משחק שנגמר: סופר משחק, ומעדכן את השיא רק אם הוא גבוה מהקודם.
  * כשכמה אנשים מסיימים משחק ביחד, כולם מחכים לאותה נעילה, ולכן מה שקורה בתוכה קצר:
  * הבדיקות נעשות לפני, ומוחזר רק לוח השיאים (בלי כל שאר הנתונים).
+ * sync: שיא ששמור בדפדפן ולא הגיע ללוח (למשל כי השמירה נכשלה פעם). מעלה את השיא בלי לספור משחק.
  */
-function submitScore(game, person, score) {
+function submitScore(game, person, score, sync) {
   game = String(game || '');
   person = String(person || '').trim();
   score = Math.floor(Number(score));
@@ -417,7 +418,7 @@ function submitScore(game, person, score) {
     if (i < all.length) {
       const best = Number(all[i][2]) || 0;
       sheet.getRange(i + 2, 3, 1, 3).setValues([[
-        Math.max(best, score), (Number(all[i][3]) || 0) + 1, score > best ? new Date() : all[i][4]
+        Math.max(best, score), (Number(all[i][3]) || 0) + (sync ? 0 : 1), score > best ? new Date() : all[i][4]
       ]]);
     } else {
       sheet.getRange(Math.max(last, 1) + 1, 1, 1, 5).setValues([[game, person, score, 1, new Date()]]);

@@ -1011,10 +1011,10 @@
           setSubmitted(aid, person, on) { setSub(aid, person, 'manual', on); save(); return delay(snap()); },
           // במצב הדגמה אין דרייב: רק נרשם שהוגש
           uploadSubmission(aid, person) { setSub(aid, person, 'upload', true); save(); return new Promise(r => setTimeout(() => r(snap()), 900)); },
-          submitScore(game, person, score) {
+          submitScore(game, person, score, sync) {
             const s = scores.find(x => x.game === game && x.person === person);
             const now = new Date().toISOString();
-            if (s) { s.plays++; if (score > s.score) { s.score = score; s.time = now; } }
+            if (s) { if (!sync) s.plays++; if (score > s.score) { s.score = score; s.time = now; } }
             else scores.push({ game, person, score, plays: 1, time: now });
             save(); return delay(snap());
           },
@@ -1075,8 +1075,33 @@
 
       function applyScore(list, it) {
         const s = list.find(x => x.game === it.game && x.person === it.person);
-        if (s) { s.plays++; if (it.score > s.score) { s.score = it.score; s.time = it.time; } }
+        if (s) { if (!it.sync) s.plays++; if (it.score > s.score) { s.score = it.score; s.time = it.time; } }
         else list.push({ game: it.game, person: it.person, score: it.score, plays: 1, time: it.time });
+      }
+
+      // שיאים ששמורים בדפדפן (מפתח של המשחק ← לוח בשרת). שיא שנשמר כאן אבל לא הגיע ללוח
+      // (למשל כי השמירה נכשלה לפני שהיה תור) נשלח שוב, בלי לספור משחק נוסף.
+      const LOCAL_BESTS = {
+        'ninja-classic': 'best-classic', 'ninja-rush': 'best-rush', match: 'match-best',
+        maze: 'maze-best', jump: 'jump-best', sling: 'sling-best', run: 'run-best'
+      };
+      function syncLocalBests() {
+        if (!window.GameLB || !GameLB.supported()) return;
+        const person = GameLB.me();
+        if (!person) return;
+        let added = false;
+        Object.keys(LOCAL_BESTS).forEach(game => {
+          const local = Math.floor(+(storeGet('acorn:' + LOCAL_BESTS[game]) || 0));
+          if (!(local > 0)) return;
+          // הלוח כבר כולל את התוצאות שמחכות בתור, כך שלא נשלח אותו שיא פעמיים
+          const s = state.data.scores.find(x => x.game === game && x.person === person);
+          if (s && s.score >= local) return;
+          const item = { game, person, score: local, time: new Date().toISOString(), sync: true };
+          applyScore(state.data.scores, item);
+          pendingScores.push(item);
+          added = true;
+        });
+        if (added) { savePendingScores(); flushScores(); }
       }
 
       function overlayPendingScores(d) {
@@ -1099,7 +1124,7 @@
             // כמה ניסיונות מהירים, עם המתנה אקראית כדי שכולם לא יחזרו לשרת באותו רגע
             for (let a = 0; a < 4 && !res; a++) {
               if (a) await sleep(1500 * Math.pow(2, a - 1) + Math.random() * 2000);
-              try { res = await call('submitScore', it.game, it.person, it.score); }
+              try { res = await call('submitScore', it.game, it.person, it.score, !!it.sync); }
               catch (e) {
                 err = e;
                 // תוצאה שהשרת דוחה (למשל שם שנמחק) לא תצליח גם בפעם הבאה
@@ -1165,6 +1190,7 @@
         try {
           const d = await call('getData');
           if (state.pending === 0) { state.data = d; render(); }
+          syncLocalBests();
           flushScores();
         } catch (e) {
           if (!state.data) renderError(e);
