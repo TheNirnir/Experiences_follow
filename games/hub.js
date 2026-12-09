@@ -267,7 +267,7 @@
         const rank = 1 + list.filter(y => y.score > x.score).length;
         return `<div class="gh-row${x.person === me ? ' me' : ''}" style="animation-delay:${Math.min(i, 10) * 0.03}s">
           <span class="gh-rank">${rank <= 3 ? medal[rank - 1] : rank}</span>
-          <span><b>${esc(x.person)}</b><small>${x.plays} ${x.plays === 1 ? 'משחק' : 'משחקים'}</small></span>
+          <span><b>${esc(x.person)}</b></span>
           <span class="gh-pts">${x.score}</span></div>`;
       };
       rows = list.slice(0, 10).map(row).join('');

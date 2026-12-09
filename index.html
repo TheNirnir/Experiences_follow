@@ -444,6 +444,19 @@
         animation: spin .8s linear infinite;
       }
 
+      /* סינון המטלות: הכול / מה שלא הגשתי */
+      .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 2px 14px; }
+      .filter-row .chip { font-weight: 600; display: inline-flex; align-items: center; gap: 7px; }
+      .filter-row .chip .n {
+        min-width: 20px; padding: 0 6px; border-radius: 99px; font-size: .74rem; line-height: 19px; text-align: center;
+        background: var(--line); color: var(--muted);
+      }
+      .filter-row .chip.sel .n { background: rgba(255, 255, 255, .25); color: #fff; }
+      .filter-row .link-btn { padding: 0 4px; margin-inline-start: auto; }
+      .pick-me { border-radius: var(--radius); padding: 18px 16px; text-align: center; display: grid; gap: 4px; }
+      .pick-me > span { color: var(--muted); font-size: .9rem; margin-bottom: 10px; }
+      .pick-me .chips { justify-content: center; }
+
       /* ---------- modal ---------- */
       .modal { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
       .modal-backdrop {
@@ -545,9 +558,94 @@
         background: rgba(127, 127, 127, .28); color: inherit;
       }
 
+      /* ---------- הבלוט (mascot.js) ---------- */
+      .ac { display: inline-block; flex: none; width: var(--size); height: var(--size); position: relative; }
+      .ac svg { display: block; width: 100%; height: 100%; overflow: visible; }
+      .ac[data-act] { cursor: pointer; }
+      .ac-fig, .ac-shadow, .ac-eyes, .ac-star, .ac-z { transform-box: fill-box; }
+      .ac-fig { transform-origin: 50% 100%; }
+      .ac-shadow { fill: rgba(15, 23, 42, .16); transform-origin: center; }
+      .ac-eyes { transform-origin: center; animation: ac-blink 4.4s infinite; }
+      .m-happy .ac-fig { animation: ac-bob 2.8s ease-in-out infinite; }
+      .m-sleepy .ac-fig { animation: ac-breathe 3.6s ease-in-out infinite; }
+      .m-joy .ac-fig, .m-roll .ac-fig { animation: ac-jump .9s ease-in-out infinite; }
+      .m-joy .ac-shadow, .m-roll .ac-shadow { animation: ac-shadow .9s ease-in-out infinite; }
+      .m-roll .ac-fig { animation-duration: .75s; }
+      .m-roll .ac-shadow { animation-duration: .75s; }
+      .m-worried .ac-fig { animation: ac-shake 2.6s ease-in-out infinite; }
+      .m-dizzy .ac-fig { animation: ac-wobble 1.6s ease-in-out infinite; }
+      .ac-star { transform-origin: center; animation: ac-tw 1.1s ease-in-out infinite alternate; }
+      .ac-z { font-family: 'Heebo', sans-serif; font-weight: 800; fill: var(--muted); opacity: 0; transform-origin: center; animation: ac-z 3.6s ease-in infinite; }
+      .ac-z:nth-child(2) { animation-delay: 1.2s; }
+      .ac-z:nth-child(3) { animation-delay: 2.4s; }
+      .ac.poked svg { animation: ac-boing .5s cubic-bezier(.3, 1.6, .5, 1); }
+      @keyframes ac-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+      @keyframes ac-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+      @keyframes ac-breathe { 0%, 100% { transform: rotate(-10deg) scale(1, 1); } 50% { transform: rotate(-10deg) scale(1.03, .95); } }
+      @keyframes ac-jump {
+        0%, 100% { transform: translateY(0) scale(1.08, .9); }
+        15% { transform: translateY(0) scale(.95, 1.06); }
+        45% { transform: translateY(-14px) scale(.97, 1.03); }
+        75% { transform: translateY(0) scale(1.04, .95); }
+      }
+      @keyframes ac-shadow { 0%, 100% { transform: scale(1); } 45% { transform: scale(.6); opacity: .5; } }
+      @keyframes ac-shake {
+        0%, 68%, 100% { transform: rotate(0); } 72% { transform: rotate(-7deg); } 78% { transform: rotate(6deg); }
+        84% { transform: rotate(-4deg); } 90% { transform: rotate(2deg); }
+      }
+      @keyframes ac-wobble { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+      @keyframes ac-tw { from { transform: scale(.5) rotate(0); opacity: .5; } to { transform: scale(1.15) rotate(20deg); opacity: 1; } }
+      @keyframes ac-z {
+        0% { opacity: 0; transform: translate(0, 0) scale(.6); }
+        20% { opacity: .9; }
+        100% { opacity: 0; transform: translate(14px, -26px) scale(1.15); }
+      }
+      @keyframes ac-boing { 0% { transform: scale(1); } 30% { transform: scale(1.18, .82); } 60% { transform: scale(.92, 1.1); } 100% { transform: scale(1); } }
+
+      /* הבלוט מדבר */
+      .ac-row { display: flex; align-items: center; gap: 14px; margin: -10px 2px 20px; }
+      .ac-say {
+        position: relative; flex: 1; min-width: 0;
+        padding: 11px 15px; border-radius: 18px; font-size: .93rem; font-weight: 500; line-height: 1.45;
+        background: var(--glass-strong); border: 1px solid var(--glass-border); box-shadow: var(--shadow);
+      }
+      .ac-say::before {
+        content: ''; position: absolute; top: 50%; right: -7px; width: 12px; height: 12px;
+        background: inherit; border-top: 1px solid var(--glass-border); border-right: 1px solid var(--glass-border);
+        transform: translateY(-50%) rotate(45deg);
+      }
+      .ac-say b { color: var(--accent); font-weight: 700; }
+      .ac-say .late { color: var(--danger); font-weight: 700; }
+      .center-state .ac { margin-bottom: 6px; }
+      .empty .ac { margin: -6px auto 12px; display: block; }
+
+      /* ציר ההתנסות: שביל שהבלוט הולך בו עד האלון */
+      .tl-item::before { width: 3px; inset-inline-start: 13.5px; top: 32px; bottom: -2px; }
+      .tl-item.todo::before, .tl-item.cur::before {
+        background: repeating-linear-gradient(to bottom, var(--line) 0 5px, transparent 5px 11px);
+      }
+      .tl-item.cur::before { background: repeating-linear-gradient(to bottom, var(--accent) 0 5px, transparent 5px 11px); opacity: .4; }
+      .todo .tl-node { border-style: dashed; }
+      .tl-item.cur .tl-row { min-height: 56px; }
+      .tl-acorn { border: 0 !important; background: transparent !important; box-shadow: none !important; position: relative; overflow: visible; }
+      .tl-acorn::before {
+        content: ''; position: absolute; inset: 2px; border-radius: 50%;
+        background: var(--accent-soft); box-shadow: 0 0 0 6px var(--accent-soft);
+        animation: tl-glow 2.4s ease-in-out infinite;
+      }
+      .tl-acorn .ac { position: absolute; left: 50%; bottom: 2px; margin-left: -26px; }
+      @keyframes tl-glow { 0%, 100% { transform: scale(.9); opacity: .7; } 50% { transform: scale(1.12); opacity: 1; } }
+      .tl-goal { border-style: dashed; }
+      .tl-goal svg { width: 22px; height: 22px; }
+      .goal.reached .tl-name { color: var(--green); font-weight: 800; font-size: 1.02rem; opacity: 1; }
+      .goal .tl-oak { width: 26px; height: 26px; flex: none; margin-inline-start: -4px; }
+      .goal .tl-oak svg { width: 100%; height: 100%; }
+
       @media (prefers-reduced-motion: reduce) {
         body::before { animation: none; }
         *, *::before { transition-duration: 0s !important; }
+        .ac *, .ac svg, .tl-acorn::before { animation: none !important; }
+        .ac-z { opacity: .7; }
       }
     </style>
   </head>
@@ -684,6 +782,7 @@
 
     <script src="config.js"></script>
     <script src="catalog.js"></script>
+    <script src="mascot.js"></script>
     <script src="games/art.js"></script>
     <script src="games/ninja.js"></script>
     <script src="games/match.js"></script>
@@ -733,6 +832,8 @@
       const state = {
         data: null,
         page: 'tasks', // תמיד נפתח על המטלות
+        taskFilter: storeGet('taskFilter') === 'mine' ? 'mine' : 'all',
+        pickMe: false,
         editTask: null,
         taskPlaces: [],
         taskOther: false,
@@ -1013,7 +1114,10 @@
         queue = p.catch(() => {});
         p.then(d => {
           state.pending--;
-          if (state.pending === 0) { state.data = d; render(); }
+          // לא קוטעים את קפיצת הבלוט באמצע: מחכים שתיגמר ורק אז מציירים מחדש
+          const apply = () => { if (state.pending === 0) { state.data = d; render(); } };
+          const wait = (state.animUntil || 0) - Date.now();
+          wait > 0 ? setTimeout(apply, wait) : apply();
         }, e => {
           state.pending--;
           state.data = JSON.parse(snapshot);
@@ -1032,8 +1136,14 @@
         if (target === prev) return;
         const delta = target - prev;
         const run = Math.abs(delta) === 1 ? () => call('moveStage', id, delta) : () => setStageRemote(id, target);
+        // בסיום: הכרטיס נשאר פתוח, כדי לראות את הבלוט מגיע לאלון
+        if (target > n && !isUndo) {
+          state.open[id] = true;
+          storeSet('open', JSON.stringify(state.open));
+          state.celebrate = id;
+        }
         const msg = isUndo ? 'בוטל'
-          : target > n ? 'כל הכבוד! ההתנסות הושלמה 🎉'
+          : target > n ? 'כל הכבוד! הבלוט הגיע לאלון 🌳'
           : 'עברת לשלב ' + target + ': ' + stagesOf(exp.type)[target - 1].name;
         mutate(run, () => {
           const x = findExp(id);
@@ -1108,10 +1218,31 @@
         const open = list.filter(t => !allIn(t));
         const done = list.filter(allIn);
         const locked = !!d.tasksLocked;
+        const me = whoAmI();
+        const mine = state.taskFilter === 'mine';
+        const myOpen = me ? list.filter(t => !subFor(t.id, me)) : [];
 
         let body;
         if (!list.length) {
-          body = `<div class="empty"><div class="big">✦</div><b>אין עדיין מטלות</b>לחצו על "מטלה חדשה" כדי להוסיף</div>`;
+          body = `<div class="empty">${Acorn.html('sleepy', { size: 92, poke: true })}<b>אין מטלות. הבלוט מנמנם</b>לחצו על "מטלה חדשה" כדי להעיר אותו</div>`;
+        } else if (mine && (!me || state.pickMe)) {
+          body = `<div class="pick-me glass"><b>מי את/ה?</b><span>בוחרים שם, ורואים רק מה שעוד לא הגשת</span>
+            <div class="chips">${d.people.map(p =>
+              `<button class="chip ${p === me ? 'sel' : ''}" data-act="set-me" data-name="${esc(p)}">${esc(p)}</button>`).join('')}</div></div>`;
+        } else if (mine) {
+          // מה שלא הגשתי, מקובץ לפי התג״ב
+          const groups = [['באיחור', t => daysUntil(t) < 0], ['היום ומחר', t => daysUntil(t) <= 1],
+            ['השבוע', t => daysUntil(t) <= 7], ['בהמשך', t => true]];
+          const dated = myOpen.filter(t => daysUntil(t) != null);
+          const used = new Set();
+          body = myOpen.length ? '' : `<div class="empty">${Acorn.html('sleepy', { size: 92, poke: true })}<b>הגשת הכול!</b>אין מטלות שמחכות לך. הבלוט הולך לנמנם 💤</div>`;
+          groups.forEach(([name, fits]) => {
+            const g = dated.filter(t => !used.has(t) && fits(t));
+            g.forEach(t => used.add(t));
+            if (g.length) body += `<div class="section-title">${name} (${g.length})</div>` + g.map(taskCardHtml).join('');
+          });
+          const undated = myOpen.filter(t => daysUntil(t) == null);
+          if (undated.length) body += `<div class="section-title">ללא תג״ב (${undated.length})</div>` + undated.map(taskCardHtml).join('');
         } else {
           body = (open.length && done.length ? `<div class="section-title">פתוחות (${open.length})</div>` : '')
             + open.map(taskCardHtml).join('');
@@ -1130,9 +1261,49 @@
             </div>
             <button class="icon-btn glass" data-act="refresh" title="רענון" aria-label="רענון">${ICONS.refresh}</button>
           </div>
+          ${list.length ? `<div class="t-0">${tasksMascot()}</div>
+          <div class="filter-row t-0">
+            <button class="chip ${mine ? '' : 'sel'}" data-act="task-filter" data-f="all">כל המטלות <span class="n">${list.length}</span></button>
+            <button class="chip ${mine ? 'sel' : ''}" data-act="task-filter" data-f="mine">מה שלא הגשתי${me ? ` <span class="n">${myOpen.length}</span>` : ''}</button>
+            ${mine && me && !state.pickMe ? `<button class="link-btn" data-act="change-me">${esc(me)} · החלפה</button>` : ''}
+          </div>` : ''}
           <div class="list t-0">${body}</div>
           ${locked ? '' : `<button class="fab t-0" data-act="add-task">${ICONS.plus} מטלה חדשה</button>`}`;
         setRefreshSpin(state.refreshing);
+      }
+
+      // מי משתמש עכשיו באפליקציה (אם בחר שם במטלות, במשחקים או בהתנסויות)
+      function whoAmI() {
+        const people = state.data.people;
+        const me = storeGet('me');
+        if (me && people.indexOf(me) !== -1) return me;
+        return state.person && people.indexOf(state.person) !== -1 ? state.person : null;
+      }
+      function daysUntil(t) {
+        const d = parseDue(t.due);
+        if (!d) return null;
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        return Math.round((d - today) / 864e5);
+      }
+      // הבלוט בראש דף המטלות: מה הכי דחוף (לי, או לצוות אם לא נבחר שם)
+      function tasksMascot() {
+        const me = whoAmI();
+        const pool = tasksOf().filter(t => me ? !subFor(t.id, me) : !allIn(t));
+        if (!pool.length) {
+          return Acorn.say('sleepy', me ? `${esc(me)}, הגשת הכול. אני הולך לנמנם 💤` : 'כולם הגישו הכול. אפשר לנמנם 💤');
+        }
+        const n = pool.length;
+        const head = me ? (n === 1 ? 'נשארה לך מטלה אחת' : `נשארו לך ${n} מטלות`) : (n === 1 ? 'מטלה אחת פתוחה' : `${n} מטלות פתוחות`);
+        const first = pool.filter(t => daysUntil(t) != null).sort((a, b) => daysUntil(a) - daysUntil(b))[0];
+        if (!first) return Acorn.say('happy', `${head}, בלי תג״ב לחוץ. רגוע פה 🌰`);
+        const d = daysUntil(first);
+        const name = `<b>${esc(first.title)}</b>`;
+        const missing = state.data.people.length - submittedPeople(first).length;
+        const who = me ? '' : ` · עוד ${missing} לא הגישו`;
+        if (d < 0) return Acorn.say('worried', `אוי! ${name} <span class="late">באיחור של ${d === -1 ? 'יום' : -d + ' ימים'}</span>${who}`);
+        if (d === 0) return Acorn.say('worried', `<span class="late">היום</span> התג״ב של ${name}!${who}`);
+        if (d === 1) return Acorn.say('worried', `<span class="late">מחר</span> התג״ב של ${name}. צריך להגיש!${who}`);
+        return Acorn.say('happy', `${head}. הקרובה: ${name}, עוד ${d} ימים`);
       }
 
       function taskCardHtml(t) {
@@ -1216,9 +1387,13 @@
         isUndo ? null : { label: 'ביטול', fn: () => toggleSub(aid, person, !on, true) });
       }
 
+      function loadingHtml() {
+        return `<div class="center-state">${Acorn.html('roll', { size: 76 })}<p>טוען…</p></div>`;
+      }
       function renderError(e) {
         app.innerHTML = `<div class="center-state">
-          <p><b>לא הצלחנו לטעון את הנתונים</b></p>
+          ${Acorn.html('dizzy', { size: 84, poke: true })}
+          <p><b>אוי, הבלוט נפל מהעץ. לא הצלחנו לטעון את הנתונים</b></p>
           <p>${esc((e && e.message) || '')}</p>
           <button class="btn primary" data-act="retry">נסה שוב</button></div>`;
       }
@@ -1234,6 +1409,9 @@
             ${API_URL ? '' : '<p class="demo-note">מצב הדגמה: הנתונים נשמרים רק בדפדפן הזה. כדי לסנכרן, הגדירו API_URL בקובץ config.js</p>'}
             <button class="pill-btn glass" data-act="forms">${ICONS.doc} טפסים להגשה</button>
           </div>
+          ${Object.keys(active).length
+            ? Acorn.say('happy', 'בוחרים שם, ואני אראה איפה כל התנסות עומדת בדרך 🌰')
+            : Acorn.say('sleepy', 'אין התנסויות בתהליך. שקט פה, אז אני מנמנם…')}
           <div class="people">
             ${state.data.people.map(p => `
               <button class="person glass" data-act="pick" data-name="${esc(p)}">
@@ -1259,7 +1437,7 @@
 
         let body;
         if (!list.length) {
-          body = `<div class="empty"><div class="big">✦</div><b>אין עדיין התנסויות ${esc(PLURAL[state.tab] || state.tab)}</b>לחצו על "התנסות חדשה" כדי להוסיף</div>`;
+          body = `<div class="empty">${Acorn.html('sleepy', { size: 92, poke: true })}<b>אין עדיין התנסויות ${esc(PLURAL[state.tab] || state.tab)}</b>הבלוט מחכה לדרך חדשה. לחצו על "התנסות חדשה"</div>`;
         } else {
           body = (active.length && done.length ? `<div class="section-title">בתהליך (${active.length})</div>` : '')
             + active.map(cardHtml).join('');
@@ -1297,6 +1475,45 @@
           ind.style.setProperty('--i', tabIdx);
         }
         setRefreshSpin(state.refreshing);
+        hopAcorns();
+      }
+
+      // כשהשלב משתנה, הבלוט קופץ מהתחנה הקודמת לחדשה (במקום להופיע שם פתאום)
+      function hopAcorns() {
+        const prev = state.trail || {};
+        const next = {};
+        state.data.experiences.forEach(x => { next[x.id] = x.stage; });
+        state.trail = next;
+        const celebrate = state.celebrate;
+        state.celebrate = null;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        app.querySelectorAll('.card.open[data-card]').forEach(card => {
+          const id = card.dataset.card;
+          const from = prev[id], to = next[id];
+          if (from == null || from === to) return;
+          const ac = card.querySelector('.tl-acorn .ac');
+          const old = card.querySelector(`.tl-item[data-k="${from}"] .tl-node`);
+          if (!ac || !old) return;
+          if (id === celebrate) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          const a = ac.getBoundingClientRect(), b = old.getBoundingClientRect();
+          const dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+          const dy = (b.bottom - 2) - a.bottom;
+          const lift = Math.min(46, 22 + Math.abs(dy) * .12);
+          ac.style.transformOrigin = '50% 100%';
+          state.animUntil = Date.now() + 720;
+          ac.animate([
+            { transform: `translate(${dx}px, ${dy}px) scale(1.12, .84)` },
+            { transform: `translate(${dx}px, ${dy}px) scale(.92, 1.1)`, offset: .14 },
+            { transform: `translate(${dx * .5}px, ${dy * .5 - lift}px) scale(.96, 1.05)`, offset: .5 },
+            { transform: 'translate(0, 0) scale(1.16, .8)', offset: .86 },
+            { transform: 'translate(0, 0) scale(1)' }
+          ], { duration: 700, easing: 'ease-in-out' });
+          if (to > from) {
+            old.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }],
+              { duration: 380, delay: 180, easing: 'ease-out', fill: 'backwards' });
+          }
+          try { if (navigator.vibrate) navigator.vibrate(to > stagesOf(findExp(id).type).length ? [20, 60, 30] : 15); } catch (e) {}
+        });
       }
 
       function ringHtml(x, n, done) {
@@ -1319,23 +1536,28 @@
           ? `<b>הושלמה</b> · כל ${n} השלבים`
           : `שלב ${x.stage} מתוך ${n} · <b>${esc(cur ? cur.name : '')}</b>`;
 
+        // שביל: הבלוט עומד על השלב הנוכחי, ובסוף הדרך מחכה האלון
         const timeline = stages.map((s, i) => {
           const k = i + 1;
           const cls = k < x.stage ? 'done' : k === x.stage ? 'cur' : 'todo';
-          const node = `<span class="tl-node">${cls === 'done' ? ICONS.check : k}</span>`;
           if (cls === 'cur') {
-            return `<li class="tl-item cur">
-                <div class="tl-row">${node}<span class="tl-name">${esc(s.name)}</span><span class="now">עכשיו</span></div>
+            return `<li class="tl-item cur" data-k="${k}">
+                <div class="tl-row"><span class="tl-node tl-acorn">${Acorn.html('happy', { size: 52, look: [0, 1], poke: true })}</span>
+                  <span class="tl-name">${esc(s.name)}</span><span class="now">עכשיו</span></div>
                 <div class="tl-detail">${currentHtml(x, s, k, n)}</div>
               </li>`;
           }
-          return `<li class="tl-item ${cls}">
+          return `<li class="tl-item ${cls}" data-k="${k}">
               <button class="tl-row" data-act="jump" data-id="${id}" data-s="${k}" title="מעבר לשלב הזה">
-                ${node}<span class="tl-name">${esc(s.name)}</span>
+                <span class="tl-node">${cls === 'done' ? ICONS.check : k}</span><span class="tl-name">${esc(s.name)}</span>
                 <span class="tl-go">${cls === 'done' ? 'חזרה לכאן' : 'דילוג לכאן'}</span>
               </button>
             </li>`;
-        }).join('');
+        }).join('') + `<li class="tl-item goal ${done ? 'reached cur' : 'todo'}" data-k="${n + 1}">
+            <div class="tl-row">${done
+              ? `<span class="tl-node tl-acorn">${Acorn.html('joy', { size: 52, poke: true })}</span><span class="tl-oak">${Acorn.OAK}</span><span class="tl-name">הבלוט הגיע לאלון!</span>`
+              : `<span class="tl-node tl-goal">${Acorn.OAK}</span><span class="tl-name">סוף הדרך</span>`}</div>
+          </li>`;
 
         const file = fileFor(x.title);
         return `
@@ -1802,7 +2024,16 @@
         else if (act === 'switch') { state.person = null; storeSet('person', null); render(); }
         else if (act === 'tab') { state.tab = el.dataset.type; storeSet('tab', state.tab); render(); }
         else if (act === 'refresh') refresh(true);
-        else if (act === 'retry') { app.innerHTML = '<div class="center-state"><div class="spinner"></div></div>'; refresh(); }
+        else if (act === 'retry') { app.innerHTML = loadingHtml(); refresh(); }
+        else if (act === 'poke') Acorn.poke(el);
+        else if (act === 'task-filter') {
+          state.taskFilter = el.dataset.f === 'mine' ? 'mine' : 'all';
+          state.pickMe = false;
+          storeSet('taskFilter', state.taskFilter);
+          render();
+        }
+        else if (act === 'change-me') { state.pickMe = true; render(); }
+        else if (act === 'set-me') { storeSet('me', el.dataset.name); state.pickMe = false; render(); }
         else if (act === 'add') openModal();
         else if (act === 'close-modal') closeModal();
         else if (act === 'forms') openForms();
@@ -1829,6 +2060,7 @@
       document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); formsModal.hidden = true; closeTaskModal(); closeUpload(); closeExcel(); } });
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.data) refresh(true); });
 
+      app.innerHTML = loadingHtml();
       refresh();
     </script>
   </body>
