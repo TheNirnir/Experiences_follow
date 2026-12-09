@@ -968,7 +968,7 @@
         const PLACES = ['קמפוס', 'דרייב', 'אקסל', 'כתב יד'];
         const snap = () => JSON.parse(JSON.stringify({
           people, types: TYPES, stages, experiences: exps, places: PLACES, assignments: tasks, submissions: subs, scores,
-          room: ['יוסי לוז', 'אליחי סלקמון', 'דוד סוזנה', 'יוסף סואידה']
+          groups: [{ name: 'מפק"צית', people: ['שקד'] }, { name: 'חדר', people: ['יוסי', 'אליחי', 'סוזנה', 'יוסף'] }]
         }));
         const setSub = (aid, person, mode, on, values) => {
           subs = subs.filter(s => !(s.aid === aid && s.person === person));
@@ -1030,10 +1030,14 @@
       // "מי אני" משותף עם דף המטלות (exp:me), כך שבוחרים שם פעם אחת
       window.GameLB = {
         supported: () => !!(state.data && Array.isArray(state.data.scores)),
-        // חניכים + "חדר" (שחקנים שקיימים רק במשחקים)
-        people() { return this.trainees().concat(this.room().filter(p => this.trainees().indexOf(p) === -1)); },
+        // חניכים + קבוצות נוספות (מפק"צית, חדר) שקיימות רק במשחקים
+        people() {
+          const all = this.trainees().slice();
+          this.groups().forEach(g => g.people.forEach(p => { if (all.indexOf(p) === -1) all.push(p); }));
+          return all;
+        },
         trainees: () => (state.data && state.data.people) || [],
-        room: () => (state.data && state.data.room) || [],
+        groups: () => ((state.data && state.data.groups) || []).filter(g => g && Array.isArray(g.people) && g.people.length),
         scores: () => (state.data && state.data.scores) || [],
         me() {
           const m = storeGet('me');
