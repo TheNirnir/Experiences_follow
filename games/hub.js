@@ -102,9 +102,7 @@
   @keyframes gh-up { from { transform: translateY(40px); opacity: 0; } }
   .gh-sheet h3 { margin: 0 0 4px; font-size: 1.3rem; font-weight: 900; }
   .gh-sheet p { margin: 0 0 14px; color: rgba(255,240,220,.65); font-size: .9rem; }
-  .gh-sep { display: flex; align-items: center; gap: 10px; margin: 18px 4px 10px; color: rgba(255,240,220,.45); font-size: .8rem; font-weight: 700; letter-spacing: .04em; }
-  .gh-sep::before, .gh-sep::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.1); }
-  .gh-names.extra .gh-name:not(.on) { background: rgba(255,255,255,.03); border-color: rgba(255,255,255,.09); color: rgba(255,255,255,.85); }
+  .gh-sheet h4 { margin: 18px 0 8px; font-size: 1rem; font-weight: 800; color: rgba(255,240,220,.8); }
   .gh-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
   .gh-name { padding: 12px 10px; border-radius: 16px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06);
     color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
@@ -230,14 +228,14 @@
     const lb = LB();
     if (!lb) return;
     const me = lb.me();
-    const names = (list, cls = '') => `<div class="gh-names${cls}">${list.map(p => `<button class="gh-name${p === me ? ' on' : ''}" data-name="${esc(p)}">${esc(p)}</button>`).join('')}</div>`;
+    const names = list => `<div class="gh-names">${list.map(p => `<button class="gh-name${p === me ? ' on' : ''}" data-name="${esc(p)}">${esc(p)}</button>`).join('')}</div>`;
     const el = document.createElement('div');
     el.className = 'gh-pick';
     el.innerHTML = `<div class="gh-sheet">
       <h3>מי משחק?</h3>
       <p>השיאים שלך יישמרו בלוח תחת השם הזה.</p>
       ${names(lb.trainees ? lb.trainees() : lb.people())}
-      ${(lb.groups ? lb.groups() : []).map(g => `<div class="gh-sep">${esc(g.name)}</div>${names(g.people, ' extra')}`).join('')}
+      ${(lb.groups ? lb.groups() : []).map(g => `<h4>${esc(g.name)}</h4>${names(g.people)}`).join('')}
       <button class="gh-guest" data-h="guest">לשחק בלי שם (התוצאה לא נשמרת בלוח)</button>
     </div>`;
     el.addEventListener('click', e => {
