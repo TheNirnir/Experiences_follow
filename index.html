@@ -735,9 +735,9 @@
           <div class="warn" id="upload-warn" hidden>כבר הועלה קובץ. העלאה חדשה תחליף אותו.</div>
         </div>
         <div class="field">
-          <span class="label">קובץ PDF</span>
+          <span class="label">קובץ (PDF, תמונה או וורד)</span>
           <label class="file-drop" id="file-drop">
-            <input type="file" id="upload-file" accept="application/pdf,.pdf">
+            <input type="file" id="upload-file" accept="application/pdf,.pdf,image/*,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
             <span id="upload-fname">בחירת קובץ…</span>
           </label>
           <button type="button" class="link-btn" data-act="mark-no-file">הגשתי בדרך אחרת, רק לסמן שהגשתי</button>
@@ -1037,7 +1037,8 @@
           this.groups().forEach(g => g.people.forEach(p => { if (all.indexOf(p) === -1) all.push(p); }));
           return all;
         },
-        trainees: () => (state.data && state.data.people) || [],
+        // gamePeople: כל השמות מלשונית "אנשים", כולל מי שמופיע רק במשחקים
+        trainees: () => (state.data && (state.data.gamePeople || state.data.people)) || [],
         groups: () => ((state.data && state.data.groups) || []).filter(g => g && Array.isArray(g.people) && g.people.length),
         scores: () => (state.data && state.data.scores) || [],
         me() {
@@ -1468,7 +1469,7 @@
               <div class="place-tags">${tags}</div>
               ${excel && !locked ? `<button class="btn primary wide" data-act="excel" data-id="${id}">${ICONS.table} מילוי באקסל</button>` : ''}
               ${excel && t.sheetUrl ? `<div class="link-row"><a class="link-btn" href="${esc(t.sheetUrl)}" target="_blank" rel="noopener">פתיחת האקסל</a></div>` : ''}
-              ${drive && !locked ? `<button class="btn ${excel ? 'ghost' : 'primary'} wide" data-act="upload" data-id="${id}" ${excel ? 'style="margin-top:10px"' : ''}>${ICONS.upload} העלאת PDF לדרייב</button>` : ''}
+              ${drive && !locked ? `<button class="btn ${excel ? 'ghost' : 'primary'} wide" data-act="upload" data-id="${id}" ${excel ? 'style="margin-top:10px"' : ''}>${ICONS.upload} העלאת קובץ לדרייב</button>` : ''}
               <div class="sub-head">לא הגישו (${missing.length})
                 ${missing.length && !locked ? `<span class="hint">· ${excel ? 'לחיצה על שם פותחת מילוי' : drive ? 'לחיצה על שם פותחת העלאה' : 'לחיצה על שם מסמנת שהגיש/ה'}</span>` : ''}</div>
               ${missing.length ? `<div class="chips">${missChips}</div>` : '<div class="none-left">כולם הגישו 🎉</div>'}
@@ -1930,8 +1931,8 @@
         const f = fileInput.files[0];
         if (!t) return toast('המטלה לא נמצאה');
         if (!person) return toast('בחרו מי מגיש');
-        if (!f) return toast('בחרו קובץ PDF');
-        if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') return toast('אפשר להעלות רק קובץ PDF');
+        if (!f) return toast('בחרו קובץ');
+        if (!/\.(pdf|docx?|jpe?g|png|gif|webp|heic|heif)$/i.test(f.name) && !/^image\/|^application\/pdf$/.test(f.type)) return toast('אפשר להעלות רק PDF, תמונה או קובץ וורד');
         if (f.size > MAX_MB * 1024 * 1024) return toast(`הקובץ גדול מדי (עד ${MAX_MB}MB)`);
         setUploadBusy(true);
         let queued = false;

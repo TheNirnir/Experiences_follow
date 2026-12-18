@@ -106,6 +106,7 @@
   .gh-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
   .gh-name { padding: 12px 10px; border-radius: 16px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06);
     color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  .gh-gold { width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-inline-start: 4px; }
   .gh-name.on { background: linear-gradient(135deg, #ffb347, #e8590c); border-color: transparent; }
   .gh-guest { margin-top: 12px; width: 100%; background: none; border: 0; color: rgba(255,240,220,.6); font: inherit; font-weight: 600; cursor: pointer; padding: 10px; }
   `;
@@ -115,6 +116,8 @@
   const CARD_BOARDS = { ninja: ['ninja-classic', 'ninja-rush'], match: ['match'], maze: ['maze'], jump: ['jump'], sling: ['sling'], run: ['run'] };
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   const esc = v => String(v).replace(/[&<>"']/g, c => ESC[c]);
+  // שמות שמקבלים בלוט זהב ליד השם במשחקים
+  const GOLD = ['שקד'];
   const LB = () => (window.GameLB && window.GameLB.supported()) ? window.GameLB : null;
   let tab = A.store.get('lb-tab') || BOARDS[0][0], guest = false, pending = null;
 
@@ -221,14 +224,18 @@
     if (!lb || !lb.people().length) { box.innerHTML = ''; return; }
     const me = lb.me();
     box.innerHTML = me
-      ? `<button class="gh-player" data-h="pick"><span class="gh-av">${esc(me.trim().slice(0, 2))}</span><span>${esc(me)} <small>· החלפה</small></span></button>`
+      ? `<button class="gh-player" data-h="pick"><span class="gh-av">${esc(me.trim().slice(0, 2))}</span><span>${nameHtml(me)} <small>· החלפה</small></span></button>`
       : `<button class="gh-player" data-h="pick"><span class="gh-av none">?</span><span>מי משחק? <small>בחרו שם כדי להיכנס ללוח</small></span></button>`;
+  }
+  // שם עם בלוט זהב ליד מי שברשימת GOLD
+  function nameHtml(p) {
+    return esc(p) + (GOLD.indexOf(p) !== -1 ? `<img class="gh-gold" src="${A.sprites().url.gold}" alt="בלוט זהב">` : '');
   }
   function showPicker() {
     const lb = LB();
     if (!lb) return;
     const me = lb.me();
-    const names = list => `<div class="gh-names">${list.map(p => `<button class="gh-name${p === me ? ' on' : ''}" data-name="${esc(p)}">${esc(p)}</button>`).join('')}</div>`;
+    const names = list => `<div class="gh-names">${list.map(p => `<button class="gh-name${p === me ? ' on' : ''}" data-name="${esc(p)}">${nameHtml(p)}</button>`).join('')}</div>`;
     const el = document.createElement('div');
     el.className = 'gh-pick';
     el.innerHTML = `<div class="gh-sheet">
@@ -270,7 +277,7 @@
         const rank = 1 + list.filter(y => y.score > x.score).length;
         return `<div class="gh-row${x.person === me ? ' me' : ''}" style="animation-delay:${Math.min(i, 10) * 0.03}s">
           <span class="gh-rank">${rank <= 3 ? medal[rank - 1] : rank}</span>
-          <span><b>${esc(x.person)}</b></span>
+          <span><b>${nameHtml(x.person)}</b></span>
           <span class="gh-pts">${x.score}</span></div>`;
       };
       rows = list.slice(0, 10).map(row).join('');

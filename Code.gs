@@ -45,6 +45,20 @@ const GAME_GROUPS = [
   { name: 'מפק"צית', people: ['שקד'] },
   { name: 'חדר', people: ['יוסי', 'אליחי', 'סוזנה', 'יוסף'] }
 ];
+// שמות מלשונית "אנשים" שמופיעים רק במשחקים, ולא במטלות ובהתנסויות
+const GAMES_ONLY = ['נועם כרמי'];
+/** סוגי הקבצים שאפשר להעלות לדרייב, ומה מזהה כל אחד בתחילת הקובץ */
+const UPLOAD_TYPES = [
+  { ext: 'pdf', mime: 'application/pdf', test: function (b) { return startsWith_(b, [0x25, 0x50, 0x44, 0x46]); } },
+  { ext: 'jpg', mime: 'image/jpeg', test: function (b) { return startsWith_(b, [0xFF, 0xD8, 0xFF]); } },
+  { ext: 'png', mime: 'image/png', test: function (b) { return startsWith_(b, [0x89, 0x50, 0x4E, 0x47]); } },
+  { ext: 'gif', mime: 'image/gif', test: function (b) { return startsWith_(b, [0x47, 0x49, 0x46, 0x38]); } },
+  { ext: 'webp', mime: 'image/webp', test: function (b) { return startsWith_(b, [0x52, 0x49, 0x46, 0x46]) && ascii_(b, 8, 4) === 'WEBP'; } },
+  { ext: 'heic', mime: 'image/heic', test: function (b) { return ascii_(b, 4, 4) === 'ftyp' && /^(heic|heix|hevc|mif1|msf1)$/.test(ascii_(b, 8, 4)); } },
+  // docx הוא בעצם קובץ zip
+  { ext: 'docx', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', test: function (b) { return startsWith_(b, [0x50, 0x4B, 0x03, 0x04]); } },
+  { ext: 'doc', mime: 'application/msword', test: function (b) { return startsWith_(b, [0xD0, 0xCF, 0x11, 0xE0]); } }
+];
 
 /**
  * שלבי מעגל החניכה (לפי ה.ה קה"ד צוותי, סעיף 4(2)), זהים לשני הסוגים.
@@ -232,7 +246,8 @@ function getData() {
   ensureSetup_();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  const people = peopleList_();
+  const all = peopleList_();
+  const people = all.filter(function (n) { return GAMES_ONLY.indexOf(n) === -1; });
 
   const stages = {};
   TYPES.forEach(function (t) { stages[t] = []; });
@@ -285,7 +300,7 @@ function getData() {
   const scores = scoresList_();
 
   return {
-    people: people, types: TYPES, stages: stages, experiences: experiences,
+    people: people, gamePeople: all, types: TYPES, stages: stages, experiences: experiences,
     places: PLACES, assignments: assignments, submissions: submissions,
     driveFolder: getSetting_(ROOT_KEY).url, scores: scores, groups: GAME_GROUPS
   };
@@ -529,13 +544,24 @@ function setSubmitted(aid, person, on) {
   });
 }
 
-/** העלאת PDF לתיקיית המטלה בדרייב. העלאה חוזרת מחליפה את הקובץ הקודם (הישן עובר לפח). */
+function startsWith_(bytes, sig) {
+  return sig.every(function (v, i) { return (bytes[i] & 0xFF) === v; });
+}
+
+function ascii_(bytes, from, len) {
+  let s = '';
+  for (let i = from; i < from + len && i < bytes.length; i++) s += String.fromCharCode(bytes[i] & 0xFF);
+  return s;
+}
+
+/** העלאת קובץ (PDF, תמונה או וורד) לתיקיית המטלה בדרייב. העלאה חוזרת מחליפה את הקובץ הקודם (הישן עובר לפח). */
 function uploadSubmission(aid, person, base64) {
   person = String(person || '').trim();
   const bytes = Utilities.base64Decode(String(base64 || ''));
   if (!bytes.length) throw new Error('הקובץ ריק');
-  // בדיקה שזה באמת PDF (מתחיל ב-%PDF)
-  if (bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46) throw new Error('אפשר להעלות רק קובץ PDF');
+  // בדיקה לפי תחילת הקובץ שזה באמת אחד מהסוגים המותרים
+  const type = UPLOAD_TYPES.filter(function (t) { return t.test(bytes); })[0];
+  if (!type) throw new Error('אפשר להעלות רק PDF, תמונה או קובץ וורד');
 
   // 1. בדיקות + תיקיית המטלה (תחת נעילה, כדי לא ליצור שתי תיקיות באותו שם)
   let task, folderId;
@@ -553,10 +579,10 @@ function uploadSubmission(aid, person, base64) {
   }
 
   // 2. יצירת הקובץ (מחוץ לנעילה, כי זה יכול לקחת זמן)
-  const name = (person + ' - ' + task.title).replace(/[\\/]/g, '-') + '.pdf';
+  const name = (person + ' - ' + task.title).replace(/[\\/]/g, '-') + '.' + type.ext;
   const file = Drive.Files.create(
-    { name: name, parents: [folderId], mimeType: 'application/pdf' },
-    Utilities.newBlob(bytes, 'application/pdf', name),
+    { name: name, parents: [folderId], mimeType: type.mime },
+    Utilities.newBlob(bytes, type.mime, name),
     { fields: 'id,webViewLink' });
 
   // 3. רישום ההגשה
